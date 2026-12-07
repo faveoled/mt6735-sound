@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+/dts-v1/;
+
+#include "mt6735m.dtsi"
+#include "mt6328.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+        model = "Huawei Y3 II 4G";
+        compatible = "huawei,lua-l21",
+                     "mediatek,mt6735";
+
+        chosen {
+                #address-cells = <2>;
+                #size-cells = <2>;
+                ranges;
+                bootargs = "console=tty0 ignore_loglevel clk_ignore_unused pd_ignore_unused regulator_ignore_unused pmos.nosplash";
+                zimage64,cmdline-override = "console=tty0 ignore_loglevel clk_ignore_unused pd_ignore_unused regulator_ignore_unused PMOS_NOSPLASH";
+                
+                stdout-path = "framebuffer";
+                
+                framebuffer: framebuffer@7fa30000 {
+                        compatible = "simple-framebuffer";
+                        reg = <0 0x7fa30000 0 (480 * 854 * 4)>;
+                        width = <480>;
+                        height = <854>;
+                        stride = <(480 * 4)>;
+                        format = "a8b8g8r8";
+                        status = "disabled"; // screen is enabled
+                };
+                
+        };
+
+        memory@40000000 {
+                device_type = "memory";
+                reg = <0x00 0x40000000 0x00 0x1f000000>;
+        };
+
+        reserved-memory {
+                ramoops@43030000 {
+                    compatible = "ramoops";
+                    reg = <0x0 0x43030000 0x0 0x00100000>;
+                    no-map;
+
+                    record-size = <0x00080000>;
+                    console-size = <0x00040000>;
+                    ftrace-size  = <0x00020000>;
+                    pmsg-size    = <0x00020000>;
+                };
+                
+                fb_mem: memory@7fa30000 {
+                        reg = <0 0x7fa30000 0 (480 * 854 * 4)>;
+                        no-map;
+                };
+                
+                
+                consys-memory@5fe00000 {
+                        compatible = "mediatek,consys-reserve-memory";
+                        reg = <0x0 0x5fe00000 0x0 0x00200000>;
+                        no-map;
+                };
+                
+                
+        };
+        
+        
+        dummy_reg: regulator-dummy {
+                compatible = "regulator-fixed";
+                regulator-name = "dummy-supply";
+        };
+        
+        
+        consys: consys@18070000 {
+                compatible = "mediatek,mt6735m-consys", "mediatek,mt6735-consys";
+                reg = <0 0x18070000 0 0x200>,   /* CONN_MCU_CONFIG */
+                      <0 0x10212000 0 0x100>,   /* TOPRGU (CONNSYS CPU SW reset) */
+                      <0 0x10000000 0 0x2000>,  /* TOPCKGEN/INFRACFG (EMI remap) */
+                      <0 0x10006000 0 0x1000>;  /* SPM */
+                interrupts = <GIC_SPI 227 IRQ_TYPE_LEVEL_LOW>,  /* BGF EINT */
+                             <GIC_SPI 225 IRQ_TYPE_LEVEL_LOW>;  /* WDT */
+                clocks = <&infracfg CLK_INFRA_CONNMCU_BUS>;
+                clock-names = "bus";
+                power-domains = <&spm MT6735_POWER_DOMAIN_CONN>;
+                mediatek,pwrap-regmap = <&pwrap>;
+                vcn18-supply = <&mt6328_vcn18_reg>;
+                vcn28-supply = <&mt6328_vcn28_reg>;
+                vcn33_bt-supply = <&mt6328_vcn33_bt_reg>;
+                vcn33_wifi-supply = <&mt6328_vcn33_wifi_reg>;
+        };
+        
+        btif: serial@1100c000 {
+                compatible = "mediatek,btif";   /* stock; "mediatek,mtk-btif" would bind 8250_of */
+                reg = <0 0x1100c000 0 0x1000>;
+                interrupts = <GIC_SPI 90 IRQ_TYPE_LEVEL_LOW>;
+                clocks = <&pericfg CLK_PERI_BTIF>, <&pericfg CLK_PERI_APDMA>;
+                clock-names = "main", "apdmac";
+        };
+
+        btif_tx: dma-controller@11000780 {
+                compatible = "mediatek,btif_tx";
+                reg = <0 0x11000780 0 0x80>;
+                interrupts = <GIC_SPI 111 IRQ_TYPE_LEVEL_LOW>;
+        };
+
+        btif_rx: dma-controller@11000800 {
+                compatible = "mediatek,btif_rx";
+                reg = <0 0x11000800 0 0x80>;
+                interrupts = <GIC_SPI 112 IRQ_TYPE_LEVEL_LOW>;
+        };
+
+
+        wifi: wifi@180f0000 {
+                compatible = "mediatek,wifi";
+                reg = <0 0x180f0000 0 0x5c>;
+                interrupts = <GIC_SPI 226 IRQ_TYPE_LEVEL_LOW>;
+                clocks = <&pericfg CLK_PERI_APDMA>;
+                clock-names = "wifi-dma";
+        };
+
+};
+
+/* Secondary CPUs are broken on this platform due to firmware issues */
+/delete-node/ &cpu1;
+/delete-node/ &cpu2;
+/delete-node/ &cpu3;
+
+
+&usb2 {
+        status = "okay";
+
+        usb_con: connector {
+                compatible = "usb-b-connector";
+                type = "micro";
+        };
+};
+
+&usb2phy {
+        status = "okay";
+};
+
+
+&spm {
+        // currently, power domain doesn't power on and fb console not showing up on
+        // the screen.
+        //
+        /delete-node/ power-domain@MT6735_POWER_DOMAIN_VEN;
+};
+
+
+&pwrap {
+        status = "okay";
+};
+
+&mmc0 {
+        status = "okay";
+
+        vmmc-supply = <&mt6328_vemc33_reg>;
+        vqmmc-supply = <&mt6328_vio18_reg>;
+
+        bus-width = <8>;
+        max-frequency = <20000000>;
+        cap-mmc-highspeed;
+        mmc-ddr-1_8v;
+        mmc-hs200-1_8v;
+        mmc-hs400-1_8v;
+        non-removable;
+
+        mediatek,hs200-cmd-int-delay = <11>;
+        mediatek,hs400-cmd-int-delay = <6>;
+        mediatek,hs400-cmd-resp-sel-rising;
+        mediatek,hs400-ds-dly3 = <10>;
+        mediatek,latch-ck = <1>;
+};
+
+
+
+&color {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+&disp_mutex {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+&disp_pwm {
+        status = "okay";
+};
+
+&disp_rdma0 {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+&dither {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+&dsi {
+        status = "okay";
+        /delete-property/ iommus;
+
+        panel: panel@0 {
+        
+
+                //reset-gpios = <&pio 146 GPIO_ACTIVE_LOW>;
+
+                //vdd-supply = <&dummy_reg>;
+                //vddio-supply = <&dummy_reg>;
+
+                compatible = "tcl,ili9806e_dsi_vdo";
+                reg = <0>;
+                power-supply = <&dummy_reg>;
+
+                port {
+                        panel_in: endpoint {
+                                remote-endpoint = <&dsi0_out>;
+                        };
+                };
+        };
+};
+
+&dsi0_out {
+        remote-endpoint = <&panel_in>;
+        /delete-property/ iommus;
+};
+
+
+&mipi_tx {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+
+&ovl {
+        status = "okay";
+        /delete-property/ iommus;
+};
+
+
+&gpu {
+        status = "okay";
+};
+
+
+&i2c0 {
+        status = "okay";
+};
+
+&i2c1 {
+        status = "okay";
+
+        touchscreen@26 {
+                compatible = "mstar,msg2xxx";
+                reg = <0x26>;
+                vdd-supply = <&mt6328_vgp1_reg>;
+                reset-gpios = <&pio 62 GPIO_ACTIVE_LOW>;
+                poll-interval-ms = <20>;
+                touchscreen-size-x = <480>;
+                touchscreen-size-y = <854>;                                
+        };
+};
+
+&i2c2 {
+        status = "okay";
+};
+
+&i2c3 {
+        status = "okay";
+};
+
