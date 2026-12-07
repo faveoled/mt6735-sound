@@ -36,6 +36,15 @@ config SND_SOC_MT2701_WM8960
 	  Select Y if you have such device.
 	  If unsure select "N".
 
+config SND_SOC_MT6735
+	tristate "ASoC support for Mediatek MT6735 chip"
+	depends on ARCH_MEDIATEK && MTK_PMIC_WRAP
+	select SND_SOC_MEDIATEK
+	help
+	  This adds ASoC support for Mediatek MT6735 boards, including the
+	  AFE platform driver, the MT6328 codec and the machine driver.
+	  Select Y if you have such device.
+
 config SND_SOC_MT6797
 	tristate "ASoC support for Mediatek MT6797 chip"
 	depends on ARCH_MEDIATEK

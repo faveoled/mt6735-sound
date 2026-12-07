@@ -1,0 +1,105 @@
+/* SPDX-License-Identifier: GPL-2.0 */
+
+#ifndef _MT6735_AFE_REG_H_
+#define _MT6735_AFE_REG_H_
+
+#include <linux/bits.h>
+
+/* AFE_DAC_CON1 sample-rate codes (downstream Soc_Aud_I2S_SAMPLERATE). */
+enum mt6735_afe_rate {
+	MT6735_AFE_RATE_8K = 0,
+	MT6735_AFE_RATE_11K = 1,
+	MT6735_AFE_RATE_12K = 2,
+	MT6735_AFE_RATE_16K = 4,
+	MT6735_AFE_RATE_22K = 5,
+	MT6735_AFE_RATE_24K = 6,
+	MT6735_AFE_RATE_32K = 8,
+	MT6735_AFE_RATE_44K = 9,
+	MT6735_AFE_RATE_48K = 10,
+};
+
+/* Downlink SRC2 / PMIC new-interface rate index. */
+enum mt6735_src_rate {
+	MT6735_SRC_RATE_8K = 0,
+	MT6735_SRC_RATE_11K = 1,
+	MT6735_SRC_RATE_12K = 2,
+	MT6735_SRC_RATE_16K = 3,
+	MT6735_SRC_RATE_22K = 4,
+	MT6735_SRC_RATE_24K = 5,
+	MT6735_SRC_RATE_32K = 6,
+	MT6735_SRC_RATE_44K = 7,
+	MT6735_SRC_RATE_48K = 8,
+};
+
+#define AUDIO_TOP_CON0			0x0000
+#define AFE_DAC_CON0			0x0010
+#define AFE_DAC_CON1			0x0014
+#define AFE_CONN0			0x0020
+#define AFE_CONN1			0x0024
+#define AFE_CONN2			0x0028
+#define AFE_I2S_CON1			0x0034
+#define AFE_DL1_BASE			0x0040
+#define AFE_DL1_CUR			0x0044
+#define AFE_DL1_END			0x0048
+#define AFE_CONN_24BIT			0x006C
+#define AFE_MEMIF_PBUF_SIZE		0x00CC
+#define AFE_ADDA_DL_SRC2_CON0		0x0108
+#define AFE_ADDA_DL_SRC2_CON1		0x010C
+#define AFE_ADDA_UL_DL_CON0		0x0124
+#define AFE_ADDA_PREDIS_CON0		0x0260
+#define AFE_ADDA_PREDIS_CON1		0x0264
+#define AFE_IRQ_MCU_CON			0x03A0
+#define AFE_IRQ_MCU_STATUS		0x03A4
+#define AFE_IRQ_MCU_CLR			0x03A8
+#define AFE_IRQ_MCU_CNT1		0x03AC
+#define AFE_IRQ_MCU_EN			0x03B4
+
+#define AFE_MAX_REGISTER		0x1000
+
+#define AFE_ON_SFT			0
+#define DL1_ON_SFT			1
+#define I2S_DAC_ON_SFT			12
+
+#define DL1_MODE_SFT			0
+#define DL1_MODE_MASK			0xf
+#define I2S_MODE_SFT			8
+#define I2S_MODE_MASK			0xf
+#define DL1_MONO_SFT			21
+
+#define DL1_PBUF_SFT			16
+
+#define IRQ1_EN_SFT			0
+#define IRQ1_FS_SFT			4
+#define IRQ1_FS_MASK			0xf
+#define IRQ1_CLR_SFT			0
+
+#define AFE_I2S_CON1_I2S_FMT		BIT(3)
+
+/* Downstream clears bits 2/6/25/26 and sets bit14 in AUDIO_TOP_CON0. */
+#define AUDIO_TOP_CON0_AFE_EN			BIT(14)
+#define AUDIO_TOP_CON0_I2S_CLK_PDN		BIT(6)
+#define AUDIO_TOP_CON0_AUDIO_MASK		\
+	(BIT(2) | BIT(6) | BIT(14) | BIT(25) | BIT(26))
+
+/* Interconnection matrix: DL1 left/right -> I2S DAC left/right. */
+#define AFE_CONN1_DL1L_TO_DACL			BIT(21)
+#define AFE_CONN2_DL1R_TO_DACR			BIT(6)
+#define AFE_CONN_24BIT_O03			BIT(3)
+#define AFE_CONN_24BIT_O04			BIT(4)
+
+/* AFE_ADDA_DL_SRC2_CON0 (downstream SetDLSrc2()). */
+#define AFE_ADDA_DL_SRC2_CON0_RATE_SFT		28
+#define AFE_ADDA_DL_SRC2_CON0_RATE_MASK		GENMASK(31, 28)
+#define AFE_ADDA_DL_SRC2_CON0_SDM_SFT		24
+#define AFE_ADDA_DL_SRC2_CON0_SDM_MASK		GENMASK(25, 24)
+#define AFE_ADDA_DL_SRC2_CON0_GAIN_SFT		11
+#define AFE_ADDA_DL_SRC2_CON0_GAIN_MASK		GENMASK(12, 11)
+#define AFE_ADDA_DL_SRC2_CON0_ATTEN		BIT(1)
+#define AFE_ADDA_DL_SRC2_CON0_ENABLE		BIT(0)
+
+#define AFE_I2S_CON1_RATE_SFT			8
+#define AFE_I2S_CON1_RATE_MASK			GENMASK(11, 8)
+#define AFE_I2S_CON1_ENABLE			BIT(0)
+#define AFE_IRQ_MCU_CLR_ALL			0xffff
+
+#endif

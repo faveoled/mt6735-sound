@@ -6,6 +6,9 @@
 #include "mt6328.dtsi"
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
+#include <dt-bindings/clock/mediatek,mt6735-infracfg.h>
+#include <dt-bindings/clock/mediatek,mt6735-topckgen.h>
+#include <dt-bindings/pinctrl/mediatek,mt6735-pinctrl.h>
 
 / {
         model = "Huawei Y3 II 4G";
@@ -119,6 +122,31 @@
                 clock-names = "wifi-dma";
         };
 
+        afe: afe@11220000 {
+                compatible = "mediatek,mt6735-afe";
+                reg = <0 0x11220000 0 0x1000>;
+                interrupts = <GIC_SPI 144 IRQ_TYPE_LEVEL_LOW>;
+                clocks = <&topckgen CLK_TOP_AUDIO_SEL>,
+                         <&topckgen CLK_TOP_AUDINTBUS_SEL>,
+                         <&infracfg CLK_INFRA_AUDIO>;
+                clock-names = "audio_sel", "aud_intbus_sel", "infra_audio";
+                pinctrl-names = "default";
+                pinctrl-0 = <&audio_state>;
+        };
+
+        mt6328_codec: audio-codec {
+                compatible = "mediatek,mt6328-audio-codec";
+                mediatek,pwrap-regmap = <&pwrap>;
+                vaud28-supply = <&mt6328_vaud28_reg>;
+                extspkamp-gpio = <&pio 117 GPIO_ACTIVE_HIGH>;
+        };
+
+        sound {
+                compatible = "mediatek,mt6735-mt6328-sound";
+                mediatek,platform = <&afe>;
+                mediatek,audio-codec = <&mt6328_codec>;
+        };
+
 };
 
 /* Secondary CPUs are broken on this platform due to firmware issues */
@@ -151,6 +179,16 @@
 
 &pwrap {
         status = "okay";
+};
+
+&pio {
+        audio_state: audio-state {
+                audio_pins: audio-pins {
+                        pinmux = <PINMUX_GPIO24__FUNC_RDN1>,
+                                 <PINMUX_GPIO25__FUNC_RDP1>,
+                                 <PINMUX_GPIO26__FUNC_RCN>;
+                };
+        };
 };
 
 &mmc0 {
